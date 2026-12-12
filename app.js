@@ -30,7 +30,7 @@ function render(){
  const ev=state.events.slice().reverse();$('alerts-list').innerHTML=ev.map(eventCard).join('')||'<div class="empty">Оповещений пока нет.</div>';$('history-list').innerHTML=ev.map(eventCard).join('')||'<div class="empty">История пока пуста.</div>';
  $('analytics-list').innerHTML=['normal','watch','danger'].map(s=>'<div class="event"><b>'+labels[s]+'</b><p>'+count(s)+' из '+state.regions.length+' районов</p><div style="height:7px;border-radius:9px;background:#253440;overflow:hidden"><div style="height:100%;width:'+(count(s)/state.regions.length*100)+'%;background:'+colors[s]+'"></div></div></div>').join('');
 }
-function pickRegion(i){selected=i;const p=document.querySelector('.region[data-id="'+i+'"]');render();$('map-select').value=String(i);toast('Выбран район: '+state.regions[i].name)}
+function pickRegion(i){selected=i;const p=document.querySelector('.region[data-id="'+i+'"]');render();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));$('map-select').value=String(i);toast('Выбран район: '+state.regions[i].name)}
 window.pickRegion=pickRegion;
 function navigate(page){document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0)}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
