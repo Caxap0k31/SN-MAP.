@@ -1,49 +1,126 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const colors={normal:'#31b968',watch:'#d6ae19',danger:'#d74747'};
-const labels={normal:'Штатный режим',watch:'Режим внимания',danger:'Опасность'};
-let state={regions:[],events:[],counts:{normal:0,watch:0,danger:0}},adminToken=sessionStorage.getItem('snmaps_admin')||'',selected=null,zoom=1;
-const authHeaders=()=>adminToken?{'Authorization':'Bearer '+adminToken,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
-async function api(url,opts={}){const res=await fetch(url,{...opts,headers:{...authHeaders(),...(opts.headers||{})}});let data={};try{data=await res.json()}catch{}if(!res.ok){if(res.status===401&&adminToken){adminToken='';sessionStorage.removeItem('snmaps_admin');setAdmin(false)}throw new Error(data.error||'Ошибка запроса')}return data}
-function setAdmin(on){document.querySelectorAll('.admin-nav,.admin-only').forEach(el=>el.style.display=on?'':'none');$('admin-entry').textContent=on?'Выйти из панели':'Вход администратора';$('guest-hint').style.display=on?'none':'';render()}
-function toast(msg){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:fixed;z-index:3000;left:50%;bottom:24px;transform:translateX(-50%);background:#172a36;border:1px solid #3c5b68;color:#eff8f5;padding:11px 16px;border-radius:9px;box-shadow:0 8px 30px #0009;font-size:12px;max-width:90vw;text-align:center';document.body.append(el)}el.textContent=msg;el.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.style.display='none',2500)}
+const NS='http://www.w3.org/2000/svg';
+const COLORS={normal:'#35b85a',watch:'#d6a91c',danger:'#d9443f'};
+const LABELS={normal:'Штатный режим',watch:'Режим внимания',danger:'Опасность'};
+const NAMES=['Губкин','Старый Оскол','Ивня','Прохоровка','Чернянка','Красное','Ракитное','Строитель','Короча','Новый Оскол','Бирюч','Грайворон','Белгородский район','Шебекино','Волоконовка','Алексеевка','Валуйки','Вейделевка','Ровеньки'];
+let state={regions:[],events:[],counts:{normal:0,watch:0,danger:0}};
+let adminToken=sessionStorage.getItem('snmaps_admin')||'',selected=null,zoom=1,live=false;
+const auth=()=>adminToken?{'Authorization':'Bearer '+adminToken}:{};
+async function api(url,opts={}){const headers={...auth(),...(opts.headers||{})};if(opts.body)headers['Content-Type']='application/json';const r=await fetch(url,{...opts,headers});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||('HTTP '+r.status));return d}
+function initialState(){const statuses=['normal','normal','normal','watch','danger','danger','normal','normal','watch','danger','danger','normal','normal','watch','watch','danger','danger','watch','watch'];const regions=NAMES.map((name,i)=>({id:i+1,name,status:statuses[i],updated_at:new Date().toISOString()}));return {regions,events:[],counts:{normal:regions.filter(x=>x.status==='normal').length,watch:regions.filter(x=>x.status==='watch').length,danger:regions.filter(x=>x.status==='danger').length}}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function time(v){return new Date(v).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})}
-function eventCard(e){return '<article class="event"><span class="pill '+e.status+'">'+labels[e.status]+'</span><b>'+esc(e.title)+'</b><p>'+esc(e.region_name||'')+' · '+esc(e.message||'')+'</p><small>'+time(e.created_at)+' · шуточное событие</small></article>'}
-function mapLayout(n){const rows=[3,4,4,4,4],out=[];let k=0;rows.forEach((cnt,row)=>{const total=cnt*166+(cnt-1)*4,start=(900-total)/2,y=10+row*118;for(let c=0;c<cnt&&k<n;c++,k++){const x=start+c*170+(row%2?0:0),w=166,h=105;out.push({x,y,w,h,points:[[x+18,y],[x+w-28,y+3],[x+w,y+37],[x+w-13,y+h-7],[x+26,y+h],[x,y+62]].map(p=>p.join(',')).join(' '),cx:x+w/2,cy:y+h/2+5})}});return out}
-function renderMap(){const g=$('regions');g.innerHTML='';const layout=mapLayout(state.regions.length);state.regions.forEach((r,i)=>{const p=layout[i];if(!p)return;const ns='http://www.w3.org/2000/svg';const poly=document.createElementNS(ns,'polygon');poly.setAttribute('points',p.points);poly.setAttribute('fill',colors[r.status]);poly.setAttribute('stroke',selected===r.id?'#fff':'#d9d178');poly.setAttribute('stroke-width',selected===r.id?'4':'2');poly.setAttribute('class','region');poly.style.opacity=$('layer').value==='all'||$('layer').value===r.status?1:.12;poly.addEventListener('click',()=>pickRegion(r.id));g.append(poly);const t=document.createElementNS(ns,'text');t.setAttribute('x',p.cx);t.setAttribute('y',p.cy);t.setAttribute('class','region-label');t.setAttribute('font-size',r.name.length>15?'11':r.name.length>10?'12':'14');t.textContent=r.name;t.style.display=$('labels-toggle').checked?'':'none';g.append(t)})}
-${fallback}function render(){
- const counts=state.counts||{normal:0,watch:0,danger:0};
- $('count-normal').textContent=counts.normal||0;$('count-watch').textContent=counts.watch||0;$('count-danger').textContent=counts.danger||0;$('total-count').textContent=state.regions.length;
- $('a-total').textContent=state.regions.length;$('a-events').textContent=state.events.length;
- const busiest=state.events.reduce((a,e)=>(a[e.region_name]=(a[e.region_name]||0)+1,a),{});const top=Object.entries(busiest).sort((a,b)=>b[1]-a[1])[0];$('a-busy').textContent=top?top[0]:'—';
- renderMap();
- const search=$('search').value.toLowerCase();
- $('region-list').innerHTML=state.regions.filter(r=>r.name.toLowerCase().includes(search)).map(r=>'<div class="region-row"><span title="'+esc(r.name)+'" onclick="window.pickRegion('+r.id+')" style="cursor:pointer">'+esc(r.name)+'</span>'+(adminToken?'<select data-region="'+r.id+'" aria-label="Статус '+esc(r.name)+'"><option value="normal" '+(r.status==='normal'?'selected':'')+'>🟢 Штатный</option><option value="watch" '+(r.status==='watch'?'selected':'')+'>🟡 Внимание</option><option value="danger" '+(r.status==='danger'?'selected':'')+'>🔴 Опасность</option></select>':'<small style="color:'+colors[r.status]+'">'+labels[r.status]+'</small>')+'</div>').join('')||'<div class="empty">Районы не найдены</div>';
- const opts=state.regions.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
- const prev=$('map-select').value;$('map-select').innerHTML='<option value="all">Выбор района</option>'+opts;if(state.regions.some(r=>String(r.id)===prev))$('map-select').value=prev;
- $('event-region').innerHTML=opts;
- const ev=state.events.slice();$('alerts-list').innerHTML=ev.map(eventCard).join('')||'<div class="empty">Оповещений пока нет.</div>';$('history-list').innerHTML=ev.map(eventCard).join('')||'<div class="empty">История пока пуста.</div>';
- $('analytics-list').innerHTML=['normal','watch','danger'].map(s=>'<div class="event"><b>'+labels[s]+'</b><p>'+(counts[s]||0)+' из '+state.regions.length+' районов</p><div style="height:7px;border-radius:9px;background:#253440;overflow:hidden"><div style="height:100%;width:'+(state.regions.length?(counts[s]||0)/state.regions.length*100:0)+'%;background:'+colors[s]+'"></div></div></div>').join('');
+function toast(msg){let el=$('sn-toast');if(!el){el=document.createElement('div');el.id='sn-toast';el.style.cssText='position:fixed;z-index:5000;left:50%;bottom:22px;transform:translateX(-50%);background:#14232e;border:1px solid #49606e;color:#eff8f5;padding:10px 15px;border-radius:9px;box-shadow:0 8px 25px #0009;font-size:12px;max-width:90vw';document.body.append(el)}el.textContent=msg;el.hidden=false;clearTimeout(window.__snToast);window.__snToast=setTimeout(()=>el.hidden=true,2800)}
+function layoutCells(){
+ const xs=[55,225,395,565,735,905];
+ const levels=[
+  [null,null,68,55,78,null],
+  [null,178,166,181,198,218],
+  [22,285,293,298,312,328],
+  [8,402,410,420,435,449],
+  [75,492,502,511,526,541],
+  [null,null,583,574,595,612]
+ ];
+ const rows=[{from:2,to:4},{from:1,to:5},{from:0,to:5},{from:0,to:5},{from:2,to:5}];
+ const out=[];let idx=0;
+ rows.forEach((row,ri)=>{
+  for(let c=row.from;c<row.to;c++){
+   const x0=xs[c],x1=xs[c+1],xm=(x0+x1)/2;
+   const top=levels[ri],bot=levels[ri+1];
+   const t0=top[c],t1=top[c+1],b0=bot[c],b1=bot[c+1];
+   const wob=((idx*17)%19)-9;
+   const points=[
+    [x0+5,t0+7],[xm,t0+(t1-t0)*.5-5+wob*.22],[x1-6,t1+5],
+    [x1+3,(t1+b1)/2+wob],[x1-5,b1-6],[xm,b0+(b1-b0)*.5+5-wob*.18],
+    [x0+7,b0-5],[x0-4,(t0+b0)/2-wob*.7]
+   ];
+   out.push({id:idx+1,name:NAMES[idx],points,cx:points.reduce((a,p)=>a+p[0],0)/8,cy:points.reduce((a,p)=>a+p[1],0)/8});
+   idx++;
+  }
+ });
+ return out;
 }
-async function loadState(){try{state=await api('/api/state');$('connection-status').textContent='СЕРВЕР ОНЛАЙН';$('connection-status').style.borderColor='#287449';render()}catch(e){if(!state.regions.length)state=demoState();$('connection-status').textContent='ПРЕДПРОСМОТР · СЕРВЕР НЕ ПОДКЛЮЧЁН';$('connection-status').style.borderColor='#8b652c';render()}}
-function navigate(page){if((page==='control')&&!adminToken){page='login'}document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0)}
-function pickRegion(id){selected=id;const r=state.regions.find(x=>x.id===id);render();$('map-select').value=String(id);toast(r?'Выбран район: '+r.name:'Район выбран')}
-window.pickRegion=pickRegion;
+const CELLS=layoutCells();
+function renderMap(){
+ const root=$('regions');if(!root)return;root.innerHTML='';
+ const filter=$('layer')?.value||'all',showLabels=$('labels-toggle')?.checked!==false;
+ for(const cell of CELLS){
+  const region=state.regions.find(r=>r.name===cell.name);if(!region)continue;
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','map-region'+(selected===region.id?' selected':''));
+  g.dataset.id=region.id;g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',cell.name+', '+LABELS[region.status]);
+  const poly=document.createElementNS(NS,'polygon');poly.setAttribute('points',cell.points.map(p=>p.join(',')).join(' '));poly.setAttribute('fill',COLORS[region.status]||'#65727c');poly.setAttribute('stroke',selected===region.id?'#ffffff':'#e8d37a');poly.setAttribute('stroke-width',selected===region.id?'4':'2.4');poly.setAttribute('stroke-linejoin','round');poly.style.opacity=filter==='all'||filter===region.status?'1':'.13';
+  const title=document.createElementNS(NS,'title');title.textContent=cell.name+' — '+LABELS[region.status];poly.append(title);g.append(poly);
+  const text=document.createElementNS(NS,'text');text.setAttribute('x',cell.cx);text.setAttribute('y',cell.cy);text.setAttribute('class','region-label');text.setAttribute('font-size',cell.name.length>16?'10':cell.name.length>11?'11':'13');text.textContent=cell.name;text.style.display=showLabels?'':'none';g.append(text);
+  const choose=()=>pickRegion(region.id);g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});root.append(g);
+ }
+}
+function counts(){const c={normal:0,watch:0,danger:0};state.regions.forEach(r=>{if(c[r.status]!==undefined)c[r.status]++});state.counts=c;return c}
+function render(){
+ const c=counts();
+ $('count-normal').textContent=c.normal;$('count-watch').textContent=c.watch;$('count-danger').textContent=c.danger;$('count-unknown').textContent=0;
+ $('a-total').textContent=state.regions.length;$('a-normal').textContent=c.normal;$('a-watch').textContent=c.watch;$('a-danger').textContent=c.danger;
+ $('total-count').textContent=state.regions.length;
+ renderMap();
+ const q=($('search')?.value||'').trim().toLowerCase();
+ $('region-list').innerHTML=state.regions.filter(r=>r.name.toLowerCase().includes(q)).map(r=>'<div class="region-row"><span title="'+esc(r.name)+'" data-pick="'+r.id+'">'+esc(r.name)+'</span>'+(adminToken?'<select data-region="'+r.id+'" aria-label="Статус '+esc(r.name)+'"><option value="normal" '+(r.status==='normal'?'selected':'')+'>🟢 Штатный</option><option value="watch" '+(r.status==='watch'?'selected':'')+'>🟡 Внимание</option><option value="danger" '+(r.status==='danger'?'selected':'')+'>🔴 Опасность</option></select>':'<small style="color:'+COLORS[r.status]+'">'+LABELS[r.status]+'</small>')+'</div>').join('')||'<div class="empty">Районы не найдены</div>';
+ const options=state.regions.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
+ const old=$('map-select').value;$('map-select').innerHTML='<option value="all">Выбор района</option>'+options;if(state.regions.some(r=>String(r.id)===old))$('map-select').value=old;
+ $('event-region').innerHTML=options;
+ const events=state.events||[];
+ $('alerts-list').innerHTML=events.map(eventCard).join('')||'<div class="empty">Пока нет шуточных оповещений.</div>';
+ $('history-list').innerHTML=events.map(eventCard).join('')||'<div class="empty">История пока пуста.</div>';
+ $('analytics-list').innerHTML=['normal','watch','danger'].map(s=>'<div class="event"><b>'+LABELS[s]+'</b><p>'+c[s]+' из '+state.regions.length+' районов</p><div style="height:7px;border-radius:8px;background:#253440;overflow:hidden"><div style="height:100%;width:'+(state.regions.length?c[s]/state.regions.length*100:0)+'%;background:'+COLORS[s]+'"></div></div></div>').join('');
+ $('objects-list').innerHTML=state.regions.map(r=>'<article class="event"><b>'+esc(r.name)+'</b><p style="color:'+COLORS[r.status]+'">'+LABELS[r.status]+'</p></article>').join('');
+ if(selected){const r=state.regions.find(x=>x.id===selected);if(r){$('detail-name').textContent=r.name;$('detail-status').textContent=LABELS[r.status];$('detail-status').style.color=COLORS[r.status];$('detail-code').textContent='Район №'+r.id;$('detail-time').textContent='Последнее обновление: '+new Date(r.updated_at||Date.now()).toLocaleString('ru-RU');$('detail-card').classList.add('open');$('detail-comment').textContent='Шуточная отметка для демонстрации интерфейса.';$('detail-source').textContent='Источник: SN_Maps · демо';}}
+}
+function eventCard(e){return '<article class="event"><span class="pill '+esc(e.status)+'">'+esc(LABELS[e.status]||'Событие')+'</span><b>'+esc(e.title||'Шуточное оповещение')+'</b><p>'+esc(e.region_name||'')+' · '+esc(e.message||'')+'</p><small>'+new Date(e.created_at||Date.now()).toLocaleString('ru-RU')+'</small></article>'}
+function pickRegion(id){selected=Number(id);const r=state.regions.find(x=>x.id===selected);if(!r)return;render();$('map-select').value=String(id);if(adminToken){$('region-list').querySelector('[data-region="'+id+'"]')?.focus()} }
+async function loadState(){
+ try{const fresh=await api('/api/state');state=fresh;live=true;$('connection-status').textContent='СЕРВЕР ОНЛАЙН';$('connection-status').style.borderColor='#287449';$('connection-status').style.background='#10291e';$('connection-status').style.color='#a8edc2';}
+ catch(e){if(!state.regions.length)state=initialState();live=false;$('connection-status').textContent='ЛОКАЛЬНЫЙ ПРОСМОТР · БЕЗ СИНХРОНИЗАЦИИ';}
+ render();
+}
+function setAdmin(on){
+ document.querySelectorAll('.admin-nav,.admin-only').forEach(el=>el.style.display=on?'':'none');
+ $('admin-entry').textContent=on?'Выйти из панели':'Вход администратора';
+ $('guest-hint').style.display=on?'none':'';
+ render();
+}
+function navigate(id){if(id==='control'&&!adminToken)id='login';document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo(0,0)}
+async function changeRegion(id,status){
+ if(!adminToken){toast('Изменять карту может только администратор');return}
+ try{await api('/api/admin/regions/'+id,{method:'PUT',body:JSON.stringify({status})});await loadState();toast('Цвет района изменён и сохранён')}
+ catch(e){toast(e.message)}
+}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.goto)));
-$('admin-entry').addEventListener('click',()=>{if(adminToken){adminToken='';sessionStorage.removeItem('snmaps_admin');setAdmin(false);navigate('dashboard');toast('Вы вышли из панели администратора')}else navigate('login')});
+$('admin-entry').addEventListener('click',()=>{if(adminToken){adminToken='';sessionStorage.removeItem('snmaps_admin');setAdmin(false);navigate('dashboard');toast('Вы вышли из панели')}else navigate('login')});
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-error').textContent='';try{const r=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('login-user').value,password:$('login-pass').value})});adminToken=r.token;sessionStorage.setItem('snmaps_admin',adminToken);$('login-pass').value='';setAdmin(true);navigate('control');toast('Вход выполнен')}catch(err){$('login-error').textContent=err.message}});
-$('region-list').addEventListener('change',async e=>{const sel=e.target.closest('select[data-region]');if(!sel||!adminToken)return;try{await api('/api/admin/regions/'+sel.dataset.region,{method:'PUT',body:JSON.stringify({status:sel.value})});await loadState();toast('Режим района обновлён')}catch(err){toast(err.message)}});
-$('search').addEventListener('input',render);$('layer').addEventListener('change',renderMap);
-$('labels-toggle').addEventListener('change',renderMap);
-$('map-select').addEventListener('change',e=>{if(e.target.value!=='all')pickRegion(Number(e.target.value));else{selected=null;renderMap()}});
-document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',async()=>{if(!adminToken)return toast('Только администратор может менять карту');if(!confirm('Применить режим ко всем районам? Это шуточная симуляция.'))return;try{await api('/api/admin/bulk',{method:'POST',body:JSON.stringify({status:b.dataset.quick})});await loadState();toast('Все районы обновлены')}catch(e){toast(e.message)}}));
-$('event-form').addEventListener('submit',async e=>{e.preventDefault();if(!adminToken)return;try{await api('/api/admin/events',{method:'POST',body:JSON.stringify({regionId:Number($('event-region').value),status:$('event-status').value,title:$('event-title').value.trim(),message:$('event-message').value.trim()})});e.target.reset();await loadState();navigate('alerts');toast('Шуточное оповещение опубликовано')}catch(err){toast(err.message)}});
-$('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),disclaimer:'Fictional joke alerts only',...state},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sn-maps-export.json';a.click();URL.revokeObjectURL(a.href)});
+$('region-list').addEventListener('click',e=>{const target=e.target.closest('[data-pick]');if(target)pickRegion(Number(target.dataset.pick))});
+$('region-list').addEventListener('change',e=>{const s=e.target.closest('select[data-region]');if(s)changeRegion(s.dataset.region,s.value)});
+$('search').addEventListener('input',render);$('layer').addEventListener('change',renderMap);$('labels-toggle').addEventListener('change',renderMap);
+$('map-select').addEventListener('change',e=>{if(e.target.value!=='all')pickRegion(Number(e.target.value));else{selected=null;$('detail-card').classList.remove('open');renderMap()}});
+$('detail-close').addEventListener('click',()=>$('detail-card').classList.remove('open'));
+$('detail-edit').addEventListener('click',()=>{if(!adminToken){toast('Войдите как администратор');return}navigate('control');$('event-region').value=String(selected||state.regions[0]?.id)});
+$('detail-history').addEventListener('click',()=>navigate('history'));
+document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',async()=>{if(!adminToken)return toast('Только администратор');if(!confirm('Окрасить все районы в выбранный режим?'))return;try{await api('/api/admin/bulk',{method:'POST',body:JSON.stringify({status:b.dataset.quick})});await loadState();toast('Все районы обновлены')}catch(e){toast(e.message)}}));
+$('event-form').addEventListener('submit',async e=>{e.preventDefault();if(!adminToken)return toast('Только администратор');try{await api('/api/admin/events',{method:'POST',body:JSON.stringify({regionId:Number($('event-region').value),status:$('event-status').value,title:'Шуточное оповещение',message:$('event-message').value.trim()||'Статус района изменён администратором.'})});e.target.reset();await loadState();navigate('alerts');toast('Запись опубликована')}catch(err){toast(err.message)}});
+$('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),...state},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sn-maps-export.json';a.click();URL.revokeObjectURL(a.href)});
 $('reset-data').addEventListener('click',()=>{adminToken='';sessionStorage.removeItem('snmaps_admin');setAdmin(false);navigate('dashboard')});
-$('zoom-in').addEventListener('click',()=>{zoom=Math.min(1.5,zoom+.1);$('territory-map').style.transform='scale('+zoom+')'});
-$('zoom-out').addEventListener('click',()=>{zoom=Math.max(.8,zoom-.1);$('territory-map').style.transform='scale('+zoom+')'});
-$('reset-map').addEventListener('click',()=>{zoom=1;$('territory-map').style.transform='scale(1)';selected=null;renderMap()});
-async function init(){setAdmin(false);await loadState();if(adminToken){try{await api('/api/admin/me');setAdmin(true)}catch{adminToken='';sessionStorage.removeItem('snmaps_admin')}}const es=new EventSource('/api/stream');es.addEventListener('state',e=>{try{const d=JSON.parse(e.data);if(d.state){state=d.state;render()}}catch{}});es.onerror=()=>{};setInterval(loadState,60000)}
-init();if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+$('seed-demo').addEventListener('click',()=>{toast('Демо-статусы загружаются с сервера при его запуске')});
+$('zoom-in').addEventListener('click',()=>{zoom=Math.min(1.45,zoom+.1);$('territory-map').style.transform='scale('+zoom+')'});
+$('zoom-out').addEventListener('click',()=>{zoom=Math.max(.85,zoom-.1);$('territory-map').style.transform='scale('+zoom+')'});
+$('reset-map').addEventListener('click',()=>{zoom=1;$('territory-map').style.transform='scale(1)';selected=null;$('detail-card').classList.remove('open');renderMap()});
+async function init(){
+ setAdmin(false);
+ if(!state.regions.length)state=initialState();
+ render();
+ await loadState();
+ if(adminToken){try{await api('/api/admin/me');setAdmin(true)}catch{adminToken='';sessionStorage.removeItem('snmaps_admin');setAdmin(false)}}
+ const es=new EventSource('/api/stream');
+ es.addEventListener('state',e=>{try{const d=JSON.parse(e.data);if(d.state){state=d.state;live=true;$('connection-status').textContent='СЕРВЕР ОНЛАЙН';render()}}catch{}});
+ es.onerror=()=>{};
+ setInterval(loadState,60000);
+}
+init();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
