@@ -1,14 +1,53 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1018"><title>JOKE ALERT — карта</title><link rel="stylesheet" href="/style.css"></head>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080f17"><meta name="description" content="SN MAP — развлекательная интерактивная карта со статусами территорий.">
+<title>SN MAP — интерактивная карта</title><link rel="stylesheet" href="/style.css">
+</head>
 <body>
-<div class="disclaimer">✦ РАЗВЛЕКАТЕЛЬНЫЙ ПРОЕКТ · НЕ ОФИЦИАЛЬНОЕ ОПОВЕЩЕНИЕ</div>
-<header class="top"><a class="brand" href="/"><b>JA</b><span>JOKE<span>ALERT</span><small>LIVE STATUS MAP</small></span></a><div class="live"><i></i> LIVE <small id="connection">подключение…</small></div><button id="adminOpen" class="outline">АДМИН-ПАНЕЛЬ ↗</button></header>
+<div class="disclaimer">SN MAP · РАЗВЛЕКАТЕЛЬНЫЙ ПРОЕКТ · НЕ ОФИЦИАЛЬНОЕ ОПОВЕЩЕНИЕ</div>
+<header class="top">
+  <a class="brand" href="/"><b>SN</b><span>SN<span>MAP</span><small>INTERACTIVE STATUS MAP</small></span></a>
+  <div class="live"><i></i> LIVE <small id="connection">подключение…</small></div>
+  <button id="adminOpen" class="outline">ПАНЕЛЬ ОПЕРАТОРА ↗</button>
+</header>
 <main>
-<section class="hero"><div><div class="eyebrow">ЦЕНТР ИГРОВЫХ ОПОВЕЩЕНИЙ · BELGOROD REGION</div><h1>Карта <em>настроения</em></h1><p>Вымышленные статусы и шуточные сообщения обновляются в реальном времени.</p></div><div class="updated"><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><strong id="lastUpdate">—</strong></div></section>
-<section class="stats"><div><i class="green"></i><b id="greenCount">19</b><small>СПОКОЙНО</small></div><div><i class="yellow"></i><b id="yellowCount">0</b><small>ВНИМАНИЕ</small></div><div><i class="red"></i><b id="redCount">0</b><small>ТРЕВОГА · ШУТКА</small></div><div><b id="totalCount">19</b><small>ЛОКАЦИЙ</small></div></section>
-<div class="columns"><section class="panel"><div class="panel-head"><div><small>01 / ОБЗОР</small><h2>Статус территорий</h2></div><span class="tag">СХЕМА РЕГИОНА</span></div><div id="map" class="map"></div><div class="legend"><span><i class="green"></i> Спокойно</span><span><i class="yellow"></i> Внимание</span><span><i class="red"></i> Тревога (игровая)</span></div></section>
-<aside><section class="panel"><div class="panel-head"><div><small>02 / ЛЕНТА</small><h2>Сообщения</h2></div><span id="messageCount" class="tag">0</span></div><div id="messages" class="feed"><div class="empty">Пока тихо. Даже чайник не шумит.</div></div></section><section class="panel"><div class="panel-head"><div><small>03 / ЖУРНАЛ</small><h2>Последние события</h2></div></div><div id="history" class="feed compact">Ожидаем события…</div></section></aside></div>
-<section class="panel directory"><div class="panel-head"><div><small>04 / СПИСОК</small><h2>Все локации</h2></div><span class="hint">Статусы обновляются автоматически</span></div><div id="areaList" class="area-list"></div></section>
-</main><footer>JOKE ALERT · Только развлечение. Не использовать для оценки реальной обстановки.</footer>
-<div id="adminModal" class="modal hidden"><div class="modal-card"><button id="closeModal" class="close">×</button><small>ПАНЕЛЬ УПРАВЛЕНИЯ</small><h2>Администратор</h2><div id="loginBox"><label>Пароль администратора<input id="password" type="password" placeholder="Введите пароль"></label><button id="login" class="primary wide">Войти</button><p id="loginError" class="error"></p></div><div id="adminBox" class="hidden"><p class="admin-active">РЕЖИМ УПРАВЛЕНИЯ АКТИВЕН</p><p class="hint">Выбери локацию на карте или в списке, затем установи статус.</p><div class="status-actions"><button data-status="green" class="status green-btn">● Спокойно</button><button data-status="yellow" class="status yellow-btn">● Внимание</button><button data-status="red" class="status red-btn">● Тревога</button></div><label>Шуточное сообщение<input id="messageInput" maxlength="240" placeholder="Например: самовар вышел на дежурство"></label><button id="sendMessage" class="primary wide">Опубликовать</button><div class="exports"><button id="exportJson" class="outline">JSON</button><button id="exportCsv" class="outline">CSV</button><button id="logout" class="outline">Выйти</button></div><p id="adminHint" class="hint">Сначала выбери локацию.</p></div></div></div>
-<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
+<section class="hero">
+ <div><div class="eyebrow">БЕЛГОРОДСКАЯ ОБЛАСТЬ · ОБЗОР ТЕРРИТОРИЙ</div><h1>Карта <em>статусов</em></h1><p>Интерактивная схема муниципалитетов с обновлением в реальном времени.</p></div>
+ <div class="updated"><small>ОБНОВЛЕНО</small><strong id="lastUpdate">—</strong></div>
+</section>
+<section class="stats">
+ <div><i class="green"></i><b id="greenCount">—</b><small>СПОКОЙНО</small></div>
+ <div><i class="yellow"></i><b id="yellowCount">—</b><small>ВНИМАНИЕ</small></div>
+ <div><i class="red"></i><b id="redCount">—</b><small>ТРЕВОГА · ИГРОВОЙ СТАТУС</small></div>
+ <div><b id="totalCount">19</b><small>ТЕРРИТОРИЙ</small></div>
+</section>
+<div class="workspace">
+ <section class="panel map-panel">
+  <div class="panel-head"><div><small>01 / ГЕОГРАФИЯ</small><h2>Белгородская область</h2></div><span class="tag">ВЕКТОРНАЯ КАРТА</span></div>
+  <div class="map-viewport"><div id="map" class="map"><div class="map-loading">Загрузка карты…</div></div></div>
+  <div class="legend"><span><i class="green"></i> Спокойно</span><span><i class="yellow"></i> Внимание</span><span><i class="red"></i> Тревога (игровая)</span></div>
+  <div id="selectedInfo" class="selected-info">Выберите территорию на карте, чтобы посмотреть её статус.</div>
+ </section>
+ <aside class="side-column">
+  <section class="panel"><div class="panel-head"><div><small>02 / СОБЫТИЯ</small><h2>Лента сообщений</h2></div><span id="messageCount" class="tag">0</span></div><div id="messages" class="feed"><div class="empty">Пока тихо.</div></div></section>
+  <section class="panel"><div class="panel-head"><div><small>03 / ЖУРНАЛ</small><h2>История изменений</h2></div></div><div id="history" class="feed compact">Ожидаем события…</div></section>
+ </aside>
+</div>
+<section class="panel directory"><div class="panel-head"><div><small>04 / ТЕРРИТОРИИ</small><h2>Список муниципалитетов</h2></div><span class="hint">Нажмите на название для выбора</span></div><div id="areaList" class="area-list"></div></section>
+</main>
+<footer>SN MAP · Все статусы и сообщения носят исключительно развлекательный характер и не отражают реальную обстановку.</footer>
+<div id="adminModal" class="modal hidden"><div class="modal-card">
+ <button id="closeModal" class="close" aria-label="Закрыть">×</button><small>ЗАКРЫТЫЙ ДОСТУП</small><h2>Панель оператора</h2>
+ <div id="loginBox"><label>Пароль администратора<input id="password" type="password" placeholder="Введите пароль" autocomplete="current-password"></label><button id="login" class="primary wide">Войти</button><p id="loginError" class="error"></p></div>
+ <div id="adminBox" class="hidden">
+  <p class="admin-active">● РЕЖИМ ОПЕРАТОРА АКТИВЕН</p><p class="hint">Выберите муниципалитет непосредственно на карте или в списке, затем задайте ему игровой статус.</p>
+  <div id="adminSelected" class="admin-selected">Территория не выбрана</div>
+  <div class="status-actions"><button data-status="green" class="status green-btn">● Спокойно</button><button data-status="yellow" class="status yellow-btn">● Внимание</button><button data-status="red" class="status red-btn">● Тревога</button></div>
+  <label>Сообщение в ленту<input id="messageInput" maxlength="240" placeholder="Шуточное сообщение…"></label><button id="sendMessage" class="primary wide">Опубликовать сообщение</button>
+  <div class="exports"><button id="exportJson" class="outline">Экспорт JSON</button><button id="exportCsv" class="outline">Экспорт CSV</button><button id="logout" class="outline">Выйти</button></div><p id="adminHint" class="hint">Изменения сразу появятся у всех посетителей.</p>
+ </div>
+</div></div>
+<script src="/socket.io/socket.io.js"></script><script src="/districts.js"></script><script src="/app.js"></script>
+</body></html>
