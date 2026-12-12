@@ -1,6 +1,6 @@
 {
-  "name": "SN MAP FUN — Шуточные оповещения",
-  "short_name": "SN MAP FUN",
+  "name": "SN_Maps — Шуточные оповещения",
+  "short_name": "SN_Maps",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#080e16",
