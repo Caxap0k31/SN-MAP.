@@ -46,4 +46,4 @@ $('zoom-in').addEventListener('click',()=>{zoom=Math.min(1.5,zoom+.1);$('territo
 $('zoom-out').addEventListener('click',()=>{zoom=Math.max(.8,zoom-.1);$('territory-map').style.transform='scale('+zoom+')'});
 $('reset-map').addEventListener('click',()=>{zoom=1;$('territory-map').style.transform='scale(1)';selected=null;renderMap()});
 async function init(){setAdmin(false);await loadState();if(adminToken){try{await api('/api/admin/me');setAdmin(true)}catch{adminToken='';sessionStorage.removeItem('snmaps_admin')}}const es=new EventSource('/api/stream');es.addEventListener('state',e=>{try{const d=JSON.parse(e.data);if(d.state){state=d.state;render()}}catch{}});es.onerror=()=>{};setInterval(loadState,60000)}
-init();
+init();if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
