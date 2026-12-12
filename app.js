@@ -23,7 +23,7 @@ function labelPoint(d){
  return [(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2];
 }
 function renderMap(areas){
- if(!Array.isArray(window.MAP_DISTRICTS)){ $('map').innerHTML='<div class="map-loading">Не удалось загрузить контуры карты.</div>';return; }
+ if(typeof MAP_DISTRICTS==='undefined'||!Array.isArray(MAP_DISTRICTS)){ $('map').innerHTML='<div class="map-loading">Не удалось загрузить контуры карты.</div>';return; }
  const byName=new Map(areas.map(a=>[a.name,a]));
  const shapes=MAP_DISTRICTS.map((district,i)=>{
   const area=byName.get(district.name);if(!area)return '';
