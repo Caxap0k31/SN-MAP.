@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070d14"><meta name="description" content="SN MAP — демонстрационный интерфейс карты муниципалитетов Белгородской области">
-<link rel="manifest" href="manifest.webmanifest"><title>SN MAP — карта оповещений</title>
+<meta name="theme-color" content="#070d14"><meta name="description" content="SN_Maps — демонстрационный интерфейс карты муниципалитетов Белгородской области">
+<link rel="manifest" href="manifest.webmanifest"><title>SN_Maps — карта оповещений</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#070d14;--panel:#101b26;--panel2:#152330;--line:#263744;--muted:#8b9eac;--text:#edf3f6;--green:#31c96a;--yellow:#f0c51b;--red:#ef4a43;--gray:#758491}
@@ -21,9 +21,9 @@
 </style></head><body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="crest">SN</div><div><b>SN_Maps</b><small>СИСТЕМА ОПОВЕЩЕНИЯ</small></div></div>
 <nav class="nav" id="nav"><button class="active" data-page="dashboard"><span class="ico">▦</span>Карта</button><button data-page="alerts"><span class="ico">♧</span>Оповещения</button><button data-page="control" class="admin-nav" style="display:none"><span class="ico">⚙</span>Панель управления</button><button data-page="history"><span class="ico">◷</span>История событий</button><button data-page="analytics"><span class="ico">▥</span>Аналитика</button><button data-page="objects"><span class="ico">⌖</span>Объекты</button><button data-page="settings"><span class="ico">☷</span>Настройки</button><button data-page="guide"><span class="ico">▤</span>Руководство</button></nav>
-<div class="sidefoot"><span class="live"></span><b>Демонстрационный режим</b><br>Все статусы учебные. Официальные источники не подключены.<br><br>SN MAP · UI v2.0</div></aside>
-<div class="main"><header class="topbar"><div class="topbrand"><div class="crest">SN</div><div><b>SN MAP</b><small>Карта муниципалитетов · Белгородская область</small></div></div>
-<div class="stats"><div class="stat"><i class="dot green"></i><span>Штатный режим</span><strong id="count-normal">0</strong></div><div class="stat"><i class="dot yellow"></i><span>Режим внимания</span><strong id="count-watch">0</strong></div><div class="stat"><i class="dot red"></i><span>Опасность</span><strong id="count-danger">0</strong></div><div class="stat"><i class="dot gray"></i><span>Нет данных</span><strong id="count-unknown">22</strong></div></div><button id="admin-entry" class="btn" style="padding:7px 10px;font-size:9px">Вход администратора</button><span id="connection-status" class="demo">ПРЕДПРОСМОТР · СЕРВЕР НЕ ПОДКЛЮЧЁН</span><span class="demo">ШУТОЧНАЯ СИМУЛЯЦИЯ</span></header>
+<div class="sidefoot"><span class="live"></span><b>Демонстрационный режим</b><br>Все статусы учебные. Официальные источники не подключены.<br><br>SN_Maps · UI v2.0</div></aside>
+<div class="main"><header class="topbar"><div class="topbrand"><div class="crest">SN</div><div><b>SN_Maps</b><small>Карта муниципалитетов · Белгородская область</small></div></div>
+<div class="stats"><div class="stat"><i class="dot green"></i><span>Штатный режим</span><strong id="count-normal">0</strong></div><div class="stat"><i class="dot yellow"></i><span>Режим внимания</span><strong id="count-watch">0</strong></div><div class="stat"><i class="dot red"></i><span>Опасность</span><strong id="count-danger">0</strong></div><div class="stat"><i class="dot gray"></i><span>Нет данных</span><strong id="count-unknown">0</strong></div></div><button id="admin-entry" class="btn" style="padding:7px 10px;font-size:9px">Вход администратора</button><span id="connection-status" class="demo">ПРЕДПРОСМОТР · СЕРВЕР НЕ ПОДКЛЮЧЁН</span><span class="demo">ШУТОЧНАЯ СИМУЛЯЦИЯ</span></header>
 <main class="content">
 <section id="dashboard" class="section active"><div class="dashboard">
 <div class="mapbox"><div class="maphead"><div class="maptitle"><i class="live"></i><div><b>Карта оповещения</b><small>Выберите муниципалитет для просмотра карточки</small></div></div><select id="map-select"><option value="all">Выбор района</option></select></div>
