@@ -1,0 +1,21 @@
+{
+  "name": "sn-maps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SN_Maps humorous alert map with admin-only editing and guest view",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "express-rate-limit": "^7.5.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}
