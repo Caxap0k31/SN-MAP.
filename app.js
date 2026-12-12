@@ -55,6 +55,7 @@ async function loadState(){
  render();
 }
 function setAdmin(on){
+ if(!on)selectedBulk.clear();
  document.querySelectorAll('.admin-nav,.admin-only').forEach(el=>el.style.display=on?'':'none');
  $('admin-entry').textContent=on?'Выйти из панели':'Вход администратора';
  $('guest-hint').style.display=on?'none':'';
