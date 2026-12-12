@@ -1,0 +1,10 @@
+{
+  "name": "SN MAP — Белгородская область",
+  "short_name": "SN MAP",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080d13",
+  "theme_color": "#0b1118",
+  "lang": "ru",
+  "description": "Информационная карта Белгородской области"
+}
