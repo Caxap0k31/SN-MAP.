@@ -55,7 +55,7 @@ const publicState = async () => {
   };
 };
 function broadcast(payload) {
-  const data = 'data: ' + JSON.stringify(payload) + '\n\n';
+  const data = 'event: state\ndata: ' + JSON.stringify(payload) + '\n\n';
   for (const res of clients) res.write(data);
 }
 function requireAdmin(req,res,next) {
@@ -105,11 +105,24 @@ app.put('/api/admin/regions/:id',requireAdmin,async(req,res)=>{
   }catch(e){console.error(e);res.status(500).json({error:'Не удалось обновить район'});}
 });
 app.post('/api/admin/bulk',requireAdmin,async(req,res)=>{
- const {status}=req.body||{};if(!VALID.has(status))return res.status(400).json({error:'Некорректный режим'});
- const client=await pool.connect();try{
-  await client.query('BEGIN');await client.query('UPDATE regions SET status=$1,updated_at=NOW()',[status]);
-  await client.query("INSERT INTO events(region_id,region_name,status,title,message) SELECT id,name,$1,'Массовое изменение шуточного режима','Администратор применил режим ко всем районам.' FROM regions",[status]);
-  await client.query('COMMIT');const state=await publicState();broadcast({type:'state',state});res.json(state);
+ const {status,ids}=req.body||{};
+ if(!VALID.has(status))return res.status(400).json({error:'Некорректный режим'});
+ const hasIds=Array.isArray(ids);
+ const selected=hasIds?[...new Set(ids.map(Number).filter(Number.isInteger))]:null;
+ if(hasIds&&(!selected.length||selected.length!==ids.length||selected.some(id=>id<1||id>REGIONS.length)))
+  return res.status(400).json({error:'Выберите один или несколько корректных районов'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  if(hasIds){
+   await client.query('UPDATE regions SET status=$1,updated_at=NOW() WHERE id=ANY($2::int[])',[status,selected]);
+   await client.query("INSERT INTO events(region_id,region_name,status,title,message) SELECT id,name,$1,'Массовое изменение выбранных зон','Администратор применил режим к выбранным зонам.' FROM regions WHERE id=ANY($2::int[])",[status,selected]);
+  }else{
+   await client.query('UPDATE regions SET status=$1,updated_at=NOW()',[status]);
+   await client.query("INSERT INTO events(region_id,region_name,status,title,message) SELECT id,name,$1,'Массовое изменение всех зон','Администратор применил режим ко всем зонам.' FROM regions",[status]);
+  }
+  await client.query('COMMIT');
+  const state=await publicState();broadcast({type:'state',state});res.json(state);
  }catch(e){await client.query('ROLLBACK');console.error(e);res.status(500).json({error:'Не удалось применить режим'});}finally{client.release();}
 });
 app.post('/api/admin/events',requireAdmin,async(req,res)=>{
@@ -129,7 +142,7 @@ async function start(){
  await pool.query(`CREATE TABLE IF NOT EXISTS regions(id SERIAL PRIMARY KEY,name TEXT NOT NULL UNIQUE,status TEXT NOT NULL DEFAULT 'normal' CHECK(status IN ('normal','watch','danger')),sort_order INTEGER NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
  await pool.query(`CREATE TABLE IF NOT EXISTS events(id BIGSERIAL PRIMARY KEY,region_id INTEGER REFERENCES regions(id) ON DELETE SET NULL,region_name TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('normal','watch','danger')),title VARCHAR(100) NOT NULL,message VARCHAR(600) NOT NULL DEFAULT '',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
  const n=await pool.query('SELECT COUNT(*)::int AS n FROM regions');
- if(n.rows[0].n===0){for(let i=0;i<REGIONS.length;i++){const status=i<7?'normal':i<13?'watch':'danger';await pool.query('INSERT INTO regions(name,status,sort_order) VALUES($1,$2,$3) ON CONFLICT(name) DO NOTHING',[REGIONS[i],status,i]);}}
+ if(n.rows[0].n===0){for(let i=0;i<REGIONS.length;i++){const status='normal';await pool.query('INSERT INTO regions(name,status,sort_order) VALUES($1,$2,$3) ON CONFLICT(name) DO NOTHING',[REGIONS[i],status,i]);}}
  const server=app.listen(PORT,'0.0.0.0',()=>console.log('SN_Maps listening on '+PORT));
  const shutdown=()=>{server.close(()=>pool.end(()=>process.exit(0)));setTimeout(()=>process.exit(1),10000).unref();};
  process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
