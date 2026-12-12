@@ -28,7 +28,7 @@ const pool = new Pool({
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '32kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(__dirname));
 
 const REGIONS = [
   'Ивня','Прохоровка','Губкин','Старый Оскол','Чернянка','Красное',
