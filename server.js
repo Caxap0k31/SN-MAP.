@@ -53,11 +53,11 @@ app.get('/api/session',admin,(_req,res)=>res.json({ok:true}));
 app.post('/api/login',(req,res)=>{
   const ip=req.ip||req.socket.remoteAddress||'unknown';
   const attempt=loginAttempts.get(ip)||{count:0,until:0};
-  if(attempt.until>Date.now() && attempt.count>=8)return res.status(429).json({error:'Слишком много попыток. Подождите 15 минут.'});
+  if(attempt.until>Date.now() && attempt.count>=5)return res.status(429).json({error:'Слишком много попыток. Подождите минуту и попробуйте снова.'});
   const password = String((req.body||{}).password||'');
   const a=Buffer.from(password),b=Buffer.from(ADMIN_PASSWORD);
   const ok=a.length===b.length && crypto.timingSafeEqual(a,b);
-  if(!ok){attempt.count++;if(attempt.count>=8)attempt.until=Date.now()+15*60*1000;loginAttempts.set(ip,attempt);return res.status(401).json({error:'Неверный пароль'});}
+  if(!ok){attempt.count++;if(attempt.count>=5)attempt.until=Date.now()+60*1000;loginAttempts.set(ip,attempt);return res.status(401).json({error:'Неверный пароль'});}
   loginAttempts.delete(ip);
   const token=crypto.randomBytes(32).toString('hex');
   sessions.set(token,Date.now()+SESSION_TTL);
