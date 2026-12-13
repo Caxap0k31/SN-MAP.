@@ -32,6 +32,32 @@
 @media(max-width:1100px){.body-grid{grid-template-columns:76px minmax(0,1fr)}.sidebar{padding:12px 8px}.brand{min-width:170px}.nav-item{justify-content:center;padding:0}.nav-item span:last-child,.system-line b,.system-card small:not(.version){display:none}.system-card{padding:10px 5px;text-align:center}.system-line{justify-content:center}.system-card .version{margin:8px 0 0}.map-dashboard{grid-template-columns:minmax(0,1fr)}.admin-mode .map-dashboard{grid-template-columns:minmax(0,1fr)}.admin-mode .map-dashboard{grid-template-columns:minmax(0,1fr) 280px}.top-stat{min-width:150px}}
 @media(max-width:760px){.admin-mode .map-dashboard{grid-template-columns:1fr}.admin-mode .control-rail{display:flex;max-height:none;overflow:visible;border-left:0;border-top:1px solid #283746}#app{grid-template-rows:auto 1fr}.topbar{height:auto;min-height:64px;padding:8px 10px;gap:8px;flex-wrap:wrap}.brand{min-width:140px;gap:6px}.brand b{font-size:15px}.brand small{font-size:9px}.crest{width:30px}.crest svg{width:29px}.menu-toggle{width:34px;height:34px}.top-stats{order:4;width:100%;flex:none;justify-content:stretch;gap:5px}.top-stat{height:37px;min-width:0;flex:1;padding:0 7px;gap:5px}.top-stat span{font-size:9px;white-space:normal;line-height:1.1}.top-stat b{font-size:14px}.top-stat .dot{width:7px;height:7px}.clock{margin-left:auto;width:auto}.clock b{font-size:13px}.clock span{font-size:9px}.body-grid{grid-template-columns:1fr;min-height:calc(100vh - 108px)}.sidebar{position:fixed;left:0;top:64px;bottom:0;width:245px;min-height:0;transform:translateX(-102%);transition:.2s;box-shadow:14px 0 30px #0007}.sidebar.open{transform:translateX(0)}.nav-item{justify-content:flex-start;padding:0 14px}.nav-item span:last-child{display:inline}.system-line b,.system-card small:not(.version){display:block}.map-dashboard{grid-template-columns:1fr;min-height:auto}.map-stage{min-height:67vh}.control-rail{max-height:none;border-left:0;border-top:1px solid #283746;display:grid;grid-template-columns:1fr 1fr;align-items:start}.settings-card{grid-column:1}.manage-card{grid-row:span 2}.quick-card{grid-column:1}.page-view{height:auto;min-height:75vh;padding:17px 12px}.page-grid{grid-template-columns:1fr}.map-legend{bottom:43px;left:8px;padding:9px 10px;min-width:135px}.map-toolbar{top:8px;left:8px}.map-source{left:9px}.map-viewport{padding:30px 0}.map-canvas{width:118%;max-width:none}.district-label{font-size:15px}}
 @media(max-width:480px){.admin-mode .control-rail{display:flex;grid-template-columns:1fr}.settings-card,.quick-card,.manage-card{grid-column:1;grid-row:auto}.admin-area-list{max-height:255px}.map-stage{min-height:58vh}.map-canvas{width:145%}.district-label{font-size:17px}.metric-grid{grid-template-columns:1fr 1fr}.status-actions{grid-template-columns:1fr}.topbar{gap:5px}.clock{width:65px}.clock span{white-space:nowrap}}
+
+/* Stability overrides: page scrolls naturally; operator panel never overlays map. */
+html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto!important}
+#app{display:block;min-height:100dvh}
+.body-grid{min-height:0;align-items:stretch}
+.main-area{min-height:0}
+.map-dashboard{min-height:0}
+.map-stage{min-height: min(76vh,760px)}
+.control-rail{max-height:none!important;min-height:0;overflow:visible!important;overscroll-behavior:auto}
+.admin-area-list{max-height:42vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.district-shape{transition:none;filter:none}
+@media(max-width:760px){
+ #app{display:block;min-height:100dvh}
+ .body-grid{display:block;min-height:0}
+ .main-area{min-height:0}
+ .map-dashboard{display:flex;flex-direction:column;min-height:0}
+ .map-stage{width:100%;min-height:62vh;overflow:hidden}
+ .admin-mode .control-rail{display:flex;width:100%;max-height:none!important;overflow:visible!important;padding:12px;gap:10px}
+ .admin-area-list{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ .page-view{height:auto;min-height:65vh;overflow:visible}
+}
+@media(max-width:480px){
+ .map-stage{min-height:56vh}
+ .admin-mode .control-rail{display:flex;grid-template-columns:1fr}
+ .admin-area-list{max-height:38vh}
+}
 </style></head>
 <body>
 <div id="app">
@@ -94,8 +120,6 @@ const $=id=>document.getElementById(id);
 const namesStatus={green:'Штатный режим',yellow:'Режим внимания',red:'Опасность'};
 const labelPositions={'Губкин':[493,158],'Старый Оскол':[686,96],'Ивня':[192,213],'Прохоровка':[350,203],'Чернянка':[625,232],'Красное':[804,256],'Ракитное':[97,290],'Строитель':[264,338],'Короча':[443,300],'Новый Оскол':[614,326],'Бирюч':[731,389],'Алексеевка':[865,411],'Грайворон':[101,410],'Белгородский район':[268,438],'Шебекино':[422,461],'Волоконовка':[610,454],'Валуйки':[645,565],'Вейделевка':[801,557],'Ровеньки':[902,600]};
 let state={areas:[],messages:[],history:[]},token=localStorage.getItem('snmap-admin-v22')||'',selected=null,zoom=1,currentView='map';
-function setAdminMode(on){document.body.classList.toggle('admin-mode',!!on);$('adminNav').classList.toggle('hidden',!on);}
-
 function setAdminMode(on){document.body.classList.toggle('admin-mode',!!on);$('adminNav').classList.toggle('hidden',!on);if(!on&&currentView==='admin')setView('map');}
 
 const socket=io();
