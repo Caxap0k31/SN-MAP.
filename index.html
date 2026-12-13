@@ -92,7 +92,7 @@
 const $=id=>document.getElementById(id);
 const namesStatus={green:'Штатный режим',yellow:'Режим внимания',red:'Опасность'};
 const labelPositions={'Губкин':[493,158],'Старый Оскол':[686,96],'Ивня':[192,213],'Прохоровка':[350,203],'Чернянка':[625,232],'Красное':[804,256],'Ракитное':[97,290],'Строитель':[264,338],'Короча':[443,300],'Новый Оскол':[614,326],'Бирюч':[731,389],'Алексеевка':[865,411],'Грайворон':[101,410],'Белгородский район':[268,438],'Шебекино':[422,461],'Волоконовка':[610,454],'Валуйки':[645,565],'Вейделевка':[801,557],'Ровеньки':[902,600]};
-let state={areas:[],messages:[],history:[]},token=localStorage.getItem('snmap-admin')||'',selected=null,zoom=1,currentView='map';
+let state={areas:[],messages:[],history:[]},token=localStorage.getItem('snmap-admin-v22')||'',selected=null,zoom=1,currentView='map';
 const socket=io();
 socket.on('connect',()=>{$('connection').textContent='Все сервисы работают · онлайн';});
 socket.on('disconnect',()=>{$('connection').textContent='Переподключение…';});
@@ -155,7 +155,7 @@ function applyOptions(){
  $('mapViewport').parentElement.classList.toggle('black-map',$('mapType').value==='black');
 }
 async function setAll(status){
- if(!token)return;
+ if(!token)return;if(!['green','yellow','red'].includes(status)){alert('Сначала выберите статус.');return;}
  if(!confirm('Изменить игровой статус всех '+state.areas.length+' районов?'))return;
  try{for(const a of state.areas)await api('/api/areas/'+a.id,{method:'POST',body:{status}});$('adminHint').textContent='Обновлено: '+state.areas.length+' районов. Изменения сохранены.';}
  catch(e){alert(e.message);}
@@ -189,8 +189,8 @@ document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>setView(b.datase
 $('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden');});
 $('closeModal').onclick=()=>$('adminModal').classList.add('hidden');
 $('adminOpen')?.addEventListener('click',openAdmin);
-$('login').onclick=async()=>{try{const d=await api('/api/login',{method:'POST',body:{password:$('password').value}});token=d.token;localStorage.setItem('snmap-admin',token);$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');$('loginError').textContent='';renderAreas();}catch(e){$('loginError').textContent=e.message;}};
-$('logout').onclick=()=>{token='';localStorage.removeItem('snmap-admin');$('adminBox').classList.add('hidden');$('loginBox').classList.remove('hidden');renderAreas();};
+$('login').onclick=async()=>{try{const d=await api('/api/login',{method:'POST',body:{password:$('password').value}});token=d.token;localStorage.setItem('snmap-admin-v22',token);$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');$('loginError').textContent='';renderAreas();}catch(e){$('loginError').textContent=e.message;}};
+$('logout').onclick=()=>{token='';localStorage.removeItem('snmap-admin-v22');$('adminBox').classList.add('hidden');$('loginBox').classList.remove('hidden');renderAreas();};
 document.querySelectorAll('[data-status]').forEach(b=>b.onclick=async()=>{if(!selected){$('adminHint').textContent='Сначала выберите район на карте.';return;}try{await api('/api/areas/'+selected,{method:'POST',body:{status:b.dataset.status}});$('adminHint').textContent='Статус сохранён и отправлен всем подключённым гостям.';}catch(e){$('adminHint').textContent=e.message;}});
 $('sendMessage').onclick=async()=>{try{await sendMessage($('messageInput').value);$('messageInput').value='';$('adminHint').textContent='Сообщение опубликовано.';}catch(e){$('adminHint').textContent=e.message;}};
 $('areaSearch').oninput=renderAreas;$('applyAll').onclick=()=>setAll($('bulkStatus').value);
