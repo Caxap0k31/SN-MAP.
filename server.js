@@ -15,10 +15,14 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'state.json');
 const NAMES = ['Губкин','Старый Оскол','Ивня','Прохоровка','Чернянка','Красное','Ракитное','Строитель','Короча','Новый Оскол','Бирюч','Алексеевка','Грайворон','Белгородский район','Шебекино','Волоконовка','Валуйки','Вейделевка','Ровеньки'];
 const valid = new Set(['green','yellow','red']);
-const sessions = new Set();
+const sessions = new Map();
+const loginAttempts = new Map();
+const SESSION_TTL = 12 * 60 * 60 * 1000;
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({limit:'32kb'}));
+app.get('/operator',(_req,res)=>res.sendFile(path.join(__dirname,'index.html')));
 app.use(express.static(__dirname));
 
 function initialState() {
@@ -39,18 +43,24 @@ function log(type,text,area) {
 }
 function admin(req,res,next) {
   const token = String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
-  if (!sessions.has(token)) return res.status(401).json({error:'Войдите как администратор'});
+  const expiresAt=sessions.get(token);
+  if (!expiresAt || expiresAt<Date.now()) { sessions.delete(token); return res.status(401).json({error:'Сессия истекла. Войдите снова.'}); }
   next();
 }
 app.get('/api/health',(_req,res)=>res.json({ok:true,service:'JOKE ALERT'}));
 app.get('/api/state',(_req,res)=>{res.set('Cache-Control','no-store');res.json(state);});
+app.get('/api/session',admin,(_req,res)=>res.json({ok:true}));
 app.post('/api/login',(req,res)=>{
+  const ip=req.ip||req.socket.remoteAddress||'unknown';
+  const attempt=loginAttempts.get(ip)||{count:0,until:0};
+  if(attempt.until>Date.now() && attempt.count>=8)return res.status(429).json({error:'Слишком много попыток. Подождите 15 минут.'});
   const password = String((req.body||{}).password||'');
   const a=Buffer.from(password),b=Buffer.from(ADMIN_PASSWORD);
   const ok=a.length===b.length && crypto.timingSafeEqual(a,b);
-  if(!ok)return res.status(401).json({error:'Неверный пароль'});
+  if(!ok){attempt.count++;if(attempt.count>=8)attempt.until=Date.now()+15*60*1000;loginAttempts.set(ip,attempt);return res.status(401).json({error:'Неверный пароль'});}
+  loginAttempts.delete(ip);
   const token=crypto.randomBytes(32).toString('hex');
-  sessions.add(token);
+  sessions.set(token,Date.now()+SESSION_TTL);
   res.json({token});
 });
 app.post('/api/areas/:id',admin,(req,res)=>{
