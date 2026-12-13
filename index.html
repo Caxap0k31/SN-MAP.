@@ -1,53 +1,205 @@
 <!doctype html>
-<html lang="ru">
-<head>
+<html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080f17"><meta name="description" content="SN MAP — развлекательная интерактивная карта со статусами территорий.">
-<title>SN MAP — интерактивная карта</title><link rel="stylesheet" href="/style.css">
-</head>
+<meta name="theme-color" content="#080e15"><title>SN MAP — система оповещения</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080e15;--panel:#111c28;--panel2:#152230;--line:#283746;--muted:#91a0ae;--text:#e8eef4;--green:#35bd68;--yellow:#e7bd2f;--red:#e34d4b;--gold:#d5a24c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px Inter,system-ui,-apple-system,sans-serif}button,input,select{font:inherit}button,select{cursor:pointer}button:disabled,select:disabled{cursor:not-allowed;opacity:.5}
+#app{min-height:100vh;display:grid;grid-template-rows:70px 1fr}
+.topbar{height:70px;display:flex;align-items:center;gap:18px;padding:0 22px;background:#090f17;border-bottom:1px solid #24313e;position:relative;z-index:4}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;min-width:225px}.crest{width:42px;height:48px;display:grid;place-items:center}.crest svg{width:40px;height:45px;fill:none;stroke:#43bf70;stroke-width:2}.brand b{display:block;font-size:19px;letter-spacing:1.6px}.brand small{display:block;color:#9eabb7;font-size:10px;margin-top:1px}
+.menu-toggle{border:1px solid #273746;color:#c8d2dd;background:#111c28;border-radius:8px;width:42px;height:42px;font-size:19px}
+.top-stats{display:flex;gap:12px;flex:1;justify-content:center}.top-stat{height:46px;min-width:190px;max-width:260px;display:flex;align-items:center;gap:9px;padding:0 14px;background:linear-gradient(180deg,#121e2a,#0e1721);border:1px solid #273746;border-radius:9px}.top-stat span{color:#c9d3dc;font-size:11px;flex:1;white-space:nowrap}.top-stat b{font-size:19px}.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.green{background:var(--green);box-shadow:0 0 10px #35bd6855}.yellow{background:var(--yellow);box-shadow:0 0 10px #e7bd2f55}.red{background:var(--red);box-shadow:0 0 10px #e34d4b55}
+.clock{text-align:right;width:130px;color:#63c978}.clock b,.clock span{display:block}.clock b{font-size:17px}.clock span{font-size:11px}
+.body-grid{display:grid;grid-template-columns:258px minmax(0,1fr);min-height:calc(100vh - 70px)}
+.sidebar{background:linear-gradient(180deg,#172532,#101b26);border-right:1px solid #283746;padding:16px 14px;display:flex;flex-direction:column;min-height:calc(100vh - 70px);z-index:3}
+.nav-list{display:grid;gap:6px}.nav-item{height:48px;display:flex;align-items:center;gap:14px;padding:0 14px;background:transparent;border:1px solid transparent;border-radius:9px;color:#c6d0da;text-align:left;font-size:13px}.nav-item:hover{background:#203241}.nav-item.active{background:linear-gradient(90deg,#164b39,#17432f);border-color:#1e5941;color:#8be29c}.nav-icon{width:20px;text-align:center;font-size:19px;color:#90a5b4}
+.system-card{margin-top:auto;padding:15px 13px;background:#111e2a;border:1px solid #2b3b49;border-radius:10px}.system-line{display:flex;align-items:center;gap:9px;font-size:12px}.system-card small{display:block;margin:5px 0 0 19px;color:#9aa8b4;font-size:10px}.system-card .version{margin:17px 0 0;color:#a3afbb}
+.main-area{min-width:0;min-height:calc(100vh - 70px);position:relative}.map-dashboard{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:0;min-height:calc(100vh - 70px)}
+.map-stage{min-width:0;min-height:calc(100vh - 70px);position:relative;overflow:hidden;background:#08111a}
+.map-stage:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 48% 45%,#152534 0%,#0a151f 55%,#071019 100%),repeating-linear-gradient(32deg,transparent 0 60px,#6c806f0b 61px 63px),repeating-linear-gradient(118deg,transparent 0 48px,#c2a66c0b 49px 51px);opacity:1}
+.map-toolbar{position:absolute;left:14px;top:14px;z-index:2;display:flex;gap:8px;align-items:center}.map-toolbar select,.rail select{background:#172532;border:1px solid #344556;color:#d7e0e8;border-radius:8px;padding:9px 12px;font-size:11px}.map-tools{display:grid;gap:5px}.map-tools button{width:35px;height:34px;border:1px solid #344556;border-radius:7px;background:#162431;color:#f0f4f7;font-size:18px;box-shadow:0 3px 10px #0005}
+.map-viewport{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}.map-canvas{width:min(100%,1080px);height:auto;aspect-ratio:980/690;position:relative;z-index:1;transform:scale(1);transition:transform .2s;filter:drop-shadow(0 12px 28px #0008)}.region-svg{width:100%;height:100%;overflow:visible}.district-shape{stroke:#a9d68b;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:filter .16s,stroke .16s,opacity .16s}.district-shape.status-green{fill:#3f922b}.district-shape.status-yellow{fill:#c89a17}.district-shape.status-red{fill:#b52e2a}.district-shape:hover,.district-shape.selected{stroke:#ffe58d;stroke-width:3.8;filter:drop-shadow(0 0 7px #f4d06a)}.district-label{font-size:14px;font-weight:800;fill:#fff;stroke:#182019;stroke-width:3.4px;paint-order:stroke;text-anchor:middle;dominant-baseline:middle;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
+.no-boundaries .district-shape{stroke:transparent}.plain-layer .district-shape{fill:#36506a!important}.black-map:before{background:radial-gradient(ellipse at 50% 50%,#14191f,#05080c 78%)}
+.map-legend{position:absolute;z-index:2;left:14px;bottom:48px;display:grid;gap:8px;padding:13px 15px;background:#101c29ee;border:1px solid #304354;border-radius:9px;min-width:170px}.map-legend b{font-size:11px;margin-bottom:2px}.map-legend span{font-size:11px;color:#c8d1da;display:flex;align-items:center;gap:8px}.map-source{position:absolute;z-index:2;left:14px;bottom:12px;font-size:10px;color:#9aa8b6}.map-source b{color:#e6d49e}.map-scale{position:absolute;z-index:2;bottom:13px;left:50%;color:#9aa8b6;font-size:10px}
+.control-rail{position:relative;z-index:2;background:#0c141e;border-left:1px solid #283746;padding:12px;display:flex;flex-direction:column;gap:11px;max-height:calc(100vh - 70px);overflow:auto}
+.control-card{background:linear-gradient(180deg,#172532,#111d29);border:1px solid #2a3a49;border-radius:10px;padding:13px}.rail-title{font-weight:700;font-size:12px;margin-bottom:12px}.rail label{display:block;color:#a9b6c2;font-size:10px;margin:10px 0}.rail label select{width:100%;margin-top:6px}.switch-row{display:flex;align-items:center;justify-content:space-between;color:#d1dae2;font-size:11px;margin-top:10px}.switch{position:relative;width:40px;height:22px}.switch input{display:none}.switch span{position:absolute;inset:0;background:#42515e;border-radius:30px}.switch span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:white;border-radius:50%;transition:.18s}.switch input:checked+span{background:#36b86d}.switch input:checked+span:before{transform:translateX(18px)}
+.rail-hint{font-size:10px;color:#8e9da9;margin:-8px 0 10px}.search-input{height:34px;width:100%;background:#0d1823;border:1px solid #344656;border-radius:7px;padding:0 10px;color:#e8eef4;font-size:11px;outline:none}.search-input:focus{border-color:#69bd87}.admin-area-list{display:grid;gap:3px;max-height:275px;overflow:auto;margin:10px 0}.admin-area-row{display:grid;grid-template-columns:minmax(65px,1fr) 142px;align-items:center;gap:6px;min-height:32px}.admin-area-row>span{font-size:11px;color:#d2dbe3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.admin-area-row select{width:100%;height:28px;padding:0 5px;background:#111e2a;border:1px solid #283a49;border-radius:6px;color:#dce5ed;font-size:10px}.admin-area-row select:disabled{opacity:.86}.apply-all,.secondary{height:35px;width:100%;border:1px solid #3a4b5b;border-radius:7px;background:#111f2c;color:#dce4eb;font-size:10px}.login-prompt{font-size:9px;color:#8c9ba8;margin-top:8px;line-height:1.4}.quick-actions{display:grid;gap:6px}.quick-action{height:34px;border:0;border-radius:6px;color:#fff;font-size:10px;font-weight:700}.quick-green{background:linear-gradient(180deg,#1b8747,#176b3b)}.quick-yellow{background:linear-gradient(180deg,#b58b1c,#917017)}.quick-red{background:linear-gradient(180deg,#bd3d3a,#902e2d)}.note{font-size:9px;color:#7e8e9d;line-height:1.4;margin:8px 0 0}
+.page-view{height:calc(100vh - 70px);overflow:auto;padding:25px;max-width:1200px;margin:auto}.page-view.hidden,.map-dashboard.hidden{display:none!important}.page-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}.page-kicker{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:1.8px}.page-head h1{font-size:25px;margin:5px 0 0}.page-head p{margin:4px 0 0;color:var(--muted);font-size:12px}.page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.page-card{padding:16px;border-radius:10px;border:1px solid #2b3b49;background:#121e2a}.page-card h3{font-size:14px;margin:0 0 12px}.page-card p{color:#aab7c2;font-size:12px}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{padding:14px;background:#172532;border:1px solid #2d3e4d;border-radius:8px}.metric strong{display:block;font-size:26px}.metric span{font-size:10px;color:#9aa9b5}.feed{display:grid;gap:8px;max-height:70vh;overflow:auto}.feed-item{padding:12px;background:#0e1924;border:1px solid #2b3a49;border-radius:8px}.feed-item small{color:#8294a2;font-size:10px}.feed-item p{margin:4px 0 0;color:#e1e8ed}.page-note{padding:12px;border-radius:8px;background:#1b2c28;border:1px solid #315847;color:#9ec7aa;font-size:11px}
+.modal{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:#02060bcc}.modal.hidden{display:none}.modal-card{position:relative;width:min(100%,440px);padding:24px;background:#152331;border:1px solid #405261;border-radius:14px;box-shadow:0 22px 70px #000c}.modal-card>small{color:#d5a24c;font-size:10px;letter-spacing:1.8px}.modal-card h2{font-size:23px;margin:5px 0 13px}.close{position:absolute;right:14px;top:10px;border:0;background:none;color:#bbc6cf;font-size:28px}.modal-hint{font-size:11px;color:#9cabb7}.modal-card label{display:block;margin:12px 0;color:#bdc8d1;font-size:11px}.modal-card input{display:block;width:100%;height:40px;padding:0 11px;margin-top:7px;background:#0a121b;border:1px solid #354455;border-radius:8px;color:#fff}.primary{height:40px;border:0;border-radius:8px;background:#35ad64;color:white;font-weight:800}.wide{width:100%}.error{color:#ff9995;font-size:11px}.status-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}.status{height:36px;border-radius:7px;background:#101b27;color:#fff;border:1px solid #344757;font-size:10px}.green-btn{border-color:var(--green)}.yellow-btn{border-color:var(--yellow)}.red-btn{border-color:var(--red)}.exports{display:flex;gap:6px;margin-top:12px}.exports button{flex:1;height:32px;border:1px solid #344757;background:#172532;color:#dce4eb;border-radius:7px;font-size:10px}.admin-active{color:#62d18a;font-weight:800;font-size:10px;letter-spacing:1px}
+@media(max-width:1100px){.body-grid{grid-template-columns:76px minmax(0,1fr)}.sidebar{padding:12px 8px}.brand{min-width:170px}.nav-item{justify-content:center;padding:0}.nav-item span:last-child,.system-line b,.system-card small:not(.version){display:none}.system-card{padding:10px 5px;text-align:center}.system-line{justify-content:center}.system-card .version{margin:8px 0 0}.map-dashboard{grid-template-columns:minmax(0,1fr) 280px}.top-stat{min-width:150px}}
+@media(max-width:760px){#app{grid-template-rows:auto 1fr}.topbar{height:auto;min-height:64px;padding:8px 10px;gap:8px;flex-wrap:wrap}.brand{min-width:140px;gap:6px}.brand b{font-size:15px}.brand small{font-size:9px}.crest{width:30px}.crest svg{width:29px}.menu-toggle{width:34px;height:34px}.top-stats{order:4;width:100%;flex:none;justify-content:stretch;gap:5px}.top-stat{height:37px;min-width:0;flex:1;padding:0 7px;gap:5px}.top-stat span{font-size:9px;white-space:normal;line-height:1.1}.top-stat b{font-size:14px}.top-stat .dot{width:7px;height:7px}.clock{margin-left:auto;width:auto}.clock b{font-size:13px}.clock span{font-size:9px}.body-grid{grid-template-columns:1fr;min-height:calc(100vh - 108px)}.sidebar{position:fixed;left:0;top:64px;bottom:0;width:245px;min-height:0;transform:translateX(-102%);transition:.2s;box-shadow:14px 0 30px #0007}.sidebar.open{transform:translateX(0)}.nav-item{justify-content:flex-start;padding:0 14px}.nav-item span:last-child{display:inline}.system-line b,.system-card small:not(.version){display:block}.map-dashboard{grid-template-columns:1fr;min-height:auto}.map-stage{min-height:67vh}.control-rail{max-height:none;border-left:0;border-top:1px solid #283746;display:grid;grid-template-columns:1fr 1fr;align-items:start}.settings-card{grid-column:1}.manage-card{grid-row:span 2}.quick-card{grid-column:1}.page-view{height:auto;min-height:75vh;padding:17px 12px}.page-grid{grid-template-columns:1fr}.map-legend{bottom:43px;left:8px;padding:9px 10px;min-width:135px}.map-toolbar{top:8px;left:8px}.map-source{left:9px}.map-viewport{padding:30px 0}.map-canvas{width:118%;max-width:none}.district-label{font-size:15px}}
+@media(max-width:480px){.control-rail{grid-template-columns:1fr}.settings-card,.quick-card,.manage-card{grid-column:1;grid-row:auto}.admin-area-list{max-height:255px}.map-stage{min-height:58vh}.map-canvas{width:145%}.district-label{font-size:17px}.metric-grid{grid-template-columns:1fr 1fr}.status-actions{grid-template-columns:1fr}.topbar{gap:5px}.clock{width:65px}.clock span{white-space:nowrap}}
+</style></head>
 <body>
-<div class="disclaimer">SN MAP · РАЗВЛЕКАТЕЛЬНЫЙ ПРОЕКТ · НЕ ОФИЦИАЛЬНОЕ ОПОВЕЩЕНИЕ</div>
-<header class="top">
-  <a class="brand" href="/"><b>SN</b><span>SN<span>MAP</span><small>INTERACTIVE STATUS MAP</small></span></a>
-  <div class="live"><i></i> LIVE <small id="connection">подключение…</small></div>
-  <button id="adminOpen" class="outline">ПАНЕЛЬ ОПЕРАТОРА ↗</button>
+<div id="app">
+<header class="topbar">
+ <a class="brand" href="#map"><span class="crest"><svg viewBox="0 0 44 48"><path d="M22 2 40 10v14c0 11-7 18-18 22C11 42 4 35 4 24V10Z"/><path d="M22 9v28M13 15l5 6-5 8M31 15l-5 6 5 8"/></svg></span><span><b>SN MAP</b><small>Система оповещения</small></span></a>
+ <button id="menuToggle" class="menu-toggle" title="Меню">☰</button>
+ <div class="top-stats"><div class="top-stat"><i class="dot green"></i><span>Штатный режим</span><b id="greenCount">0</b></div><div class="top-stat"><i class="dot yellow"></i><span>Режим внимания</span><b id="yellowCount">0</b></div><div class="top-stat"><i class="dot red"></i><span>Опасность</span><b id="redCount">0</b></div></div>
+ <div class="clock"><b id="clockTime">--:--</b><span id="clockDate">--.--.----</span></div>
 </header>
-<main>
-<section class="hero">
- <div><div class="eyebrow">БЕЛГОРОДСКАЯ ОБЛАСТЬ · ОБЗОР ТЕРРИТОРИЙ</div><h1>Карта <em>статусов</em></h1><p>Интерактивная схема муниципалитетов с обновлением в реальном времени.</p></div>
- <div class="updated"><small>ОБНОВЛЕНО</small><strong id="lastUpdate">—</strong></div>
-</section>
-<section class="stats">
- <div><i class="green"></i><b id="greenCount">—</b><small>СПОКОЙНО</small></div>
- <div><i class="yellow"></i><b id="yellowCount">—</b><small>ВНИМАНИЕ</small></div>
- <div><i class="red"></i><b id="redCount">—</b><small>ТРЕВОГА · ИГРОВОЙ СТАТУС</small></div>
- <div><b id="totalCount">19</b><small>ТЕРРИТОРИЙ</small></div>
-</section>
-<div class="workspace">
- <section class="panel map-panel">
-  <div class="panel-head"><div><small>01 / ГЕОГРАФИЯ</small><h2>Белгородская область</h2></div><span class="tag">ВЕКТОРНАЯ КАРТА</span></div>
-  <div class="map-viewport"><div id="map" class="map"><div class="map-loading">Загрузка карты…</div></div></div>
-  <div class="legend"><span><i class="green"></i> Спокойно</span><span><i class="yellow"></i> Внимание</span><span><i class="red"></i> Тревога (игровая)</span></div>
-  <div id="selectedInfo" class="selected-info">Выберите территорию на карте, чтобы посмотреть её статус.</div>
- </section>
- <aside class="side-column">
-  <section class="panel"><div class="panel-head"><div><small>02 / СОБЫТИЯ</small><h2>Лента сообщений</h2></div><span id="messageCount" class="tag">0</span></div><div id="messages" class="feed"><div class="empty">Пока тихо.</div></div></section>
-  <section class="panel"><div class="panel-head"><div><small>03 / ЖУРНАЛ</small><h2>История изменений</h2></div></div><div id="history" class="feed compact">Ожидаем события…</div></section>
- </aside>
-</div>
-<section class="panel directory"><div class="panel-head"><div><small>04 / ТЕРРИТОРИИ</small><h2>Список муниципалитетов</h2></div><span class="hint">Нажмите на название для выбора</span></div><div id="areaList" class="area-list"></div></section>
-</main>
-<footer>SN MAP · Все статусы и сообщения носят исключительно развлекательный характер и не отражают реальную обстановку.</footer>
-<div id="adminModal" class="modal hidden"><div class="modal-card">
- <button id="closeModal" class="close" aria-label="Закрыть">×</button><small>ЗАКРЫТЫЙ ДОСТУП</small><h2>Панель оператора</h2>
- <div id="loginBox"><label>Пароль администратора<input id="password" type="password" placeholder="Введите пароль" autocomplete="current-password"></label><button id="login" class="primary wide">Войти</button><p id="loginError" class="error"></p></div>
- <div id="adminBox" class="hidden">
-  <p class="admin-active">● РЕЖИМ ОПЕРАТОРА АКТИВЕН</p><p class="hint">Выберите муниципалитет непосредственно на карте или в списке, затем задайте ему игровой статус.</p>
-  <div id="adminSelected" class="admin-selected">Территория не выбрана</div>
-  <div class="status-actions"><button data-status="green" class="status green-btn">● Спокойно</button><button data-status="yellow" class="status yellow-btn">● Внимание</button><button data-status="red" class="status red-btn">● Тревога</button></div>
-  <label>Сообщение в ленту<input id="messageInput" maxlength="240" placeholder="Шуточное сообщение…"></label><button id="sendMessage" class="primary wide">Опубликовать сообщение</button>
-  <div class="exports"><button id="exportJson" class="outline">Экспорт JSON</button><button id="exportCsv" class="outline">Экспорт CSV</button><button id="logout" class="outline">Выйти</button></div><p id="adminHint" class="hint">Изменения сразу появятся у всех посетителей.</p>
+<div class="body-grid">
+<aside id="sidebar" class="sidebar"><nav class="nav-list">
+ <button class="nav-item active" data-view="map"><span class="nav-icon">▧</span><span>Карта</span></button>
+ <button class="nav-item" data-view="alerts"><span class="nav-icon">♧</span><span>Оповещения</span></button>
+ <button class="nav-item" data-view="admin"><span class="nav-icon">⚙</span><span>Панель управления</span></button>
+ <button class="nav-item" data-view="history"><span class="nav-icon">◷</span><span>История событий</span></button>
+ <button class="nav-item" data-view="analytics"><span class="nav-icon">▥</span><span>Аналитика</span></button>
+ <button class="nav-item" data-view="objects"><span class="nav-icon">⌖</span><span>Объекты</span></button>
+ <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>Настройки</span></button>
+ <button class="nav-item" data-view="users"><span class="nav-icon">♙</span><span>Пользователи</span></button>
+ <button class="nav-item" data-view="guide"><span class="nav-icon">▤</span><span>Руководство</span></button>
+ </nav><div class="system-card"><div class="system-line"><i class="dot green pulse"></i><b>Система активна</b></div><small id="connection">Подключение…</small><small class="version">v2.2.0 · SN MAP</small></div></aside>
+<main class="main-area">
+<section id="mapDashboard" class="map-dashboard">
+ <div class="map-stage">
+  <div class="map-toolbar"><select id="regionSelect"><option>Белгородская область</option></select><div class="map-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="zoomFit">⛶</button></div></div>
+  <div id="mapViewport" class="map-viewport"><div id="mapCanvas" class="map-canvas"></div></div>
+  <div class="map-legend"><b>Условные обозначения</b><span><i class="dot green"></i>Штатный режим</span><span><i class="dot yellow"></i>Режим внимания</span><span><i class="dot red"></i>Опасность</span><span>▧　Границы районов</span></div>
+  <div class="map-source">Источник: SN MAP · <b id="selectedMapArea">Выберите район</b></div><div class="map-scale">Схема региона · условно</div>
  </div>
+ <aside class="control-rail rail">
+  <section class="control-card settings-card"><div class="rail-title">Настройки карты</div>
+   <label>Выбор слоя<select id="layerSelect"><option value="status">Режим оповещения</option><option value="plain">Однотонная схема</option></select></label>
+   <label>Тип карты<select id="mapType"><option value="dark">Тёмная карта</option><option value="black">Контрастная карта</option></select></label>
+   <div class="switch-row"><span>Показывать границы</span><label class="switch"><input id="boundaryToggle" type="checkbox" checked><span></span></label></div>
+  </section>
+  <section class="control-card manage-card"><div class="rail-title">Управление районами</div><p class="rail-hint">Выберите район на карте или из списка</p>
+   <input id="areaSearch" class="search-input" type="search" placeholder="⌕  Поиск по районам…">
+   <div id="adminAreaList" class="admin-area-list"></div>
+   <select id="bulkStatus" class="search-input"><option value="">Статус для всех районов…</option><option value="green">🟢 Штатный режим</option><option value="yellow">🟡 Режим внимания</option><option value="red">🔴 Опасность</option></select>
+   <button id="applyAll" class="apply-all" disabled>⇄　Применить ко всем районам</button><div id="loginPrompt" class="login-prompt">Для изменения цветов войдите в панель оператора.</div>
+  </section>
+  <section class="control-card quick-card"><div class="rail-title">Быстрые действия</div><div class="quick-actions">
+   <button data-bulk-status="green" class="quick-action quick-green" disabled>Установить штатный режим</button>
+   <button data-bulk-status="yellow" class="quick-action quick-yellow" disabled>Установить режим внимания</button>
+   <button data-bulk-status="red" class="quick-action quick-red" disabled>Установить опасность</button>
+  </div><p class="note">Игровые статусы. Реальные происшествия не отображаются.</p></section>
+ </aside>
+</section>
+<section id="pageView" class="page-view hidden"></section>
+</main></div></div>
+<div id="adminModal" class="modal hidden"><div class="modal-card"><button id="closeModal" class="close">×</button><small>ЗАЩИЩЁННЫЙ ДОСТУП</small><h2>Панель управления</h2>
+ <div id="loginBox"><p class="modal-hint">Войдите, чтобы менять игровые статусы районов и публиковать сообщения.</p><label>Пароль администратора<input id="password" type="password" autocomplete="current-password" placeholder="Введите пароль"></label><button id="login" class="primary wide">Войти</button><p id="loginError" class="error"></p></div>
+ <div id="adminBox" class="hidden"><p class="admin-active">● РЕЖИМ ОПЕРАТОРА АКТИВЕН</p><p class="modal-hint">Выбранный район: <b id="modalSelected">не выбран</b></p><div class="status-actions"><button data-status="green" class="status green-btn">● Штатный</button><button data-status="yellow" class="status yellow-btn">● Внимание</button><button data-status="red" class="status red-btn">● Опасность</button></div>
+ <label>Сообщение для ленты<input id="messageInput" maxlength="240" placeholder="Введите шуточное сообщение…"></label><button id="sendMessage" class="primary wide">Опубликовать сообщение</button><div class="exports"><button id="exportJson">Экспорт JSON</button><button id="exportCsv">Экспорт CSV</button><button id="logout">Выйти</button></div><p id="adminHint" class="modal-hint"></p></div>
 </div></div>
-<script src="/socket.io/socket.io.js"></script><script src="/districts.js"></script><script src="/app.js"></script>
+<script src="/socket.io/socket.io.js"></script><script src="/districts.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const namesStatus={green:'Штатный режим',yellow:'Режим внимания',red:'Опасность'};
+const labelPositions={'Губкин':[493,158],'Старый Оскол':[686,96],'Ивня':[192,213],'Прохоровка':[350,203],'Чернянка':[625,232],'Красное':[804,256],'Ракитное':[97,290],'Строитель':[264,338],'Короча':[443,300],'Новый Оскол':[614,326],'Бирюч':[731,389],'Алексеевка':[865,411],'Грайворон':[101,410],'Белгородский район':[268,438],'Шебекино':[422,461],'Волоконовка':[610,454],'Валуйки':[645,565],'Вейделевка':[801,557],'Ровеньки':[902,600]};
+let state={areas:[],messages:[],history:[]},token=localStorage.getItem('snmap-admin')||'',selected=null,zoom=1,currentView='map';
+const socket=io();
+socket.on('connect',()=>{$('connection').textContent='Все сервисы работают · онлайн';});
+socket.on('disconnect',()=>{$('connection').textContent='Переподключение…';});
+socket.on('state',s=>render(s));
+async function api(url,opts){
+ opts=opts||{};const h={'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;
+ const r=await fetch(url,{method:opts.method||'GET',headers:h,body:opts.body?JSON.stringify(opts.body):undefined,cache:'no-store'});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Ошибка запроса');return d;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function time(s){return new Date(s).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function renderMap(){
+ if(typeof MAP_DISTRICTS==='undefined'||!Array.isArray(MAP_DISTRICTS)){$('mapCanvas').textContent='Не удалось загрузить контуры карты.';return;}
+ const byName=new Map(state.areas.map(a=>[a.name,a]));
+ const paths=MAP_DISTRICTS.map(d=>{
+  const a=byName.get(d.name);if(!a)return '';
+  const p=labelPositions[d.name]||[490,345];let label=d.name;
+  if(label==='Старый Оскол')label='Старый|Оскол';
+  if(label==='Новый Оскол')label='Новый|Оскол';
+  if(label==='Белгородский район')label='Белгородский|район';
+  const words=label.split('|');
+  const text=words.length===1?'<text class="district-label" x="'+p[0]+'" y="'+p[1]+'">'+esc(words[0])+'</text>':'<text class="district-label" x="'+p[0]+'" y="'+(p[1]-7)+'"><tspan x="'+p[0]+'">'+esc(words[0])+'</tspan><tspan x="'+p[0]+'" dy="15">'+esc(words[1])+'</tspan></text>';
+  return '<g><path class="district-shape status-'+a.status+(selected===a.id?' selected':'')+'" data-area="'+a.id+'" d="'+d.d+'" tabindex="0" role="button" aria-label="'+esc(a.name)+' — '+namesStatus[a.status]+'"><title>'+esc(a.name)+' — '+namesStatus[a.status]+'</title></path>'+text+'</g>';
+ }).join('');
+ $('mapCanvas').innerHTML='<svg class="region-svg" viewBox="0 0 980 690" role="group" aria-label="Интерактивная схема территорий"><g>'+paths+'</g></svg>';
+ $('mapCanvas').querySelectorAll('[data-area]').forEach(el=>{
+  el.addEventListener('click',()=>choose(Number(el.dataset.area)));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(Number(el.dataset.area));}});
+ });
+ $('mapCanvas').style.transform='scale('+zoom+')';
+ applyOptions();
+}
+function renderAreas(){
+ const q=$('areaSearch').value.trim().toLocaleLowerCase('ru-RU');
+ $('adminAreaList').innerHTML=state.areas.filter(a=>a.name.toLocaleLowerCase('ru-RU').includes(q)).map(a=>
+ '<div class="admin-area-row"><span data-pick="'+a.id+'">'+esc(a.name)+'</span><select data-status-area="'+a.id+'" '+(token?'':'disabled')+'><option value="green" '+(a.status==='green'?'selected':'')+'>🟢 Штатный режим</option><option value="yellow" '+(a.status==='yellow'?'selected':'')+'>🟡 Внимание</option><option value="red" '+(a.status==='red'?'selected':'')+'>🔴 Опасность</option></select></div>'
+ ).join('')||'<div class="note">Районы не найдены.</div>';
+ $('adminAreaList').querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>choose(Number(el.dataset.pick)));
+ $('adminAreaList').querySelectorAll('[data-status-area]').forEach(el=>el.onchange=async()=>{try{await api('/api/areas/'+el.dataset.statusArea,{method:'POST',body:{status:el.value}});}catch(e){alert(e.message);renderAreas();}});
+ $('loginPrompt').textContent=token?'Оператор авторизован · изменения сохраняются и видны всем гостям.':'Для изменения статусов войдите в панель оператора.';
+ $('applyAll').disabled=!token;$('bulkStatus').disabled=!token;
+ document.querySelectorAll('[data-bulk-status]').forEach(b=>b.disabled=!token);
+}
+function render(s){
+ state=s;const c={green:0,yellow:0,red:0};s.areas.forEach(a=>c[a.status]=(c[a.status]||0)+1);
+ $('greenCount').textContent=c.green;$('yellowCount').textContent=c.yellow;$('redCount').textContent=c.red;
+ renderMap();renderAreas();updateSelected();
+ if(currentView!=='map')renderPage(currentView);
+}
+function choose(id){selected=id;renderMap();renderAreas();updateSelected();}
+function updateSelected(){
+ const a=state.areas.find(x=>x.id===selected);
+ $('selectedMapArea').textContent=a?a.name+' · '+namesStatus[a.status]:'Выберите район';
+ $('modalSelected').textContent=a?a.name+' · '+namesStatus[a.status]:'не выбран';
+}
+function applyOptions(){
+ $('mapViewport').classList.toggle('no-boundaries',!$('boundaryToggle').checked);
+ $('mapViewport').classList.toggle('plain-layer',$('layerSelect').value==='plain');
+ $('map-stage-placeholder');
+ $('mapViewport').parentElement.classList.toggle('black-map',$('mapType').value==='black');
+}
+async function setAll(status){
+ if(!token)return;
+ if(!confirm('Изменить игровой статус всех '+state.areas.length+' районов?'))return;
+ try{for(const a of state.areas)await api('/api/areas/'+a.id,{method:'POST',body:{status}});$('adminHint').textContent='Обновлено: '+state.areas.length+' районов. Изменения сохранены.';}
+ catch(e){alert(e.message);}
+}
+function pageHeader(k,t,s){return '<div class="page-head"><div><div class="page-kicker">'+k+'</div><h1>'+t+'</h1><p>'+s+'</p></div></div>';}
+function feedMarkup(items){return items.length?items.map(x=>'<article class="feed-item"><small>'+time(x.at)+'</small><p>'+esc(x.text)+'</p></article>').join(''):'<div class="page-card"><p>Записей пока нет.</p></div>';}
+function renderPage(view){
+ let html='';
+ if(view==='alerts')html=pageHeader('01 / СООБЩЕНИЯ','Оповещения','Лента шуточных объявлений')+'<div class="page-card"><div class="feed">'+feedMarkup(state.messages)+'</div>'+(token?'<div class="form-row"><input id="pageMessage" placeholder="Новое сообщение…" maxlength="240"><button id="pageSend" class="primary">Опубликовать</button></div>':'<p>Для публикации требуется вход оператора.</p>')+'</div>';
+ else if(view==='history')html=pageHeader('02 / ЖУРНАЛ','История событий','Хронология изменений статусов')+'<div class="feed">'+(state.history.length?state.history.map(x=>'<article class="feed-item"><small>'+time(x.at)+' · '+esc(x.type||'событие')+'</small><p>'+esc(x.text)+'</p></article>').join(''):'<div class="page-card">История пуста.</div>')+'</div>';
+ else if(view==='analytics'){const c={green:0,yellow:0,red:0};state.areas.forEach(a=>c[a.status]++);html=pageHeader('03 / СТАТИСТИКА','Аналитика','Текущее распределение игровых статусов')+'<div class="metric-grid"><div class="metric"><strong>'+c.green+'</strong><span>Штатный режим</span></div><div class="metric"><strong>'+c.yellow+'</strong><span>Режим внимания</span></div><div class="metric"><strong>'+c.red+'</strong><span>Опасность · игра</span></div></div><div class="page-card" style="margin-top:14px"><h3>Состояние территорий</h3><p>Всего в системе: '+state.areas.length+'. Данные синхронизируются с сервером.</p></div>';}
+ else if(view==='objects')html=pageHeader('04 / СПРАВОЧНИК','Объекты','Список территорий, включённых в карту')+'<div class="page-grid">'+state.areas.map(a=>'<div class="page-card"><h3>'+esc(a.name)+'</h3><p>'+namesStatus[a.status]+'</p></div>').join('')+'</div>';
+ else if(view==='settings')html=pageHeader('05 / ПАРАМЕТРЫ','Настройки','Параметры отображения карты')+'<div class="page-grid"><div class="page-card"><h3>Тип карты</h3><p>Переключение между тёмным и контрастным оформлением доступно на главной карте.</p><button class="secondary" id="backMap">Вернуться к карте</button></div><div class="page-card"><h3>Границы и слой</h3><p>Включайте и отключайте границы территорий или отображение их заливки на панели карты.</p></div></div>';
+ else if(view==='users')html=pageHeader('06 / ДОСТУП','Пользователи','Информация о режиме доступа')+'<div class="page-card"><h3>Права доступа</h3><p>Гость: просмотр карты, статусов, сообщений и истории.</p><p>Оператор: изменение статусов, массовое применение, публикация сообщений и экспорт.</p><p>Текущий браузер: '+(token?'оператор авторизован':'гостевой режим')+'.</p><button id="usersAdmin" class="secondary">'+(token?'Открыть панель оператора':'Войти оператором')+'</button></div>';
+ else html=pageHeader('07 / СПРАВКА','Руководство','Как пользоваться SN MAP')+'<div class="page-card"><ol><li>Кликните по району на карте или найдите его справа.</li><li>Войдите в панель оператора, чтобы менять статусы.</li><li>Выберите зелёный, жёлтый или красный режим.</li><li>Новые цвета сохраняются на сервере и отправляются гостям автоматически.</li><li>Массовое применение находится в правой панели карты.</li></ol><div class="page-note">SN MAP — развлекательная симуляция статусов. Она не является официальным источником оповещений и не передаёт реальные сведения об угрозах.</div></div>';
+ $('pageView').innerHTML=html;$('pageSend')?.addEventListener('click',async()=>{try{await sendMessage($('pageMessage').value);$('pageMessage').value='';}catch(e){alert(e.message);}});
+ $('backMap')?.addEventListener('click',()=>setView('map'));$('usersAdmin')?.addEventListener('click',openAdmin);
+}
+function setView(v){
+ if(v==='admin'){openAdmin();return;}
+ currentView=v;document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+ $('mapDashboard').classList.toggle('hidden',v!=='map');$('pageView').classList.toggle('hidden',v==='map');
+ if(v!=='map')renderPage(v);
+ $('sidebar').classList.remove('open');
+}
+function applyClock(){const d=new Date();$('clockTime').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});$('clockDate').textContent=d.toLocaleDateString('ru-RU');}
+function openAdmin(){$('adminModal').classList.remove('hidden');$('loginBox').classList.toggle('hidden',!!token);$('adminBox').classList.toggle('hidden',!token);updateSelected();}
+async function sendMessage(text){await api('/api/messages',{method:'POST',body:{text}});}
+$('menuToggle').onclick=()=>$('sidebar').classList.toggle('open');
+document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden');});
+$('closeModal').onclick=()=>$('adminModal').classList.add('hidden');
+$('adminOpen')?.addEventListener('click',openAdmin);
+$('login').onclick=async()=>{try{const d=await api('/api/login',{method:'POST',body:{password:$('password').value}});token=d.token;localStorage.setItem('snmap-admin',token);$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');$('loginError').textContent='';renderAreas();}catch(e){$('loginError').textContent=e.message;}};
+$('logout').onclick=()=>{token='';localStorage.removeItem('snmap-admin');$('adminBox').classList.add('hidden');$('loginBox').classList.remove('hidden');renderAreas();};
+document.querySelectorAll('[data-status]').forEach(b=>b.onclick=async()=>{if(!selected){$('adminHint').textContent='Сначала выберите район на карте.';return;}try{await api('/api/areas/'+selected,{method:'POST',body:{status:b.dataset.status}});$('adminHint').textContent='Статус сохранён и отправлен всем подключённым гостям.';}catch(e){$('adminHint').textContent=e.message;}});
+$('sendMessage').onclick=async()=>{try{await sendMessage($('messageInput').value);$('messageInput').value='';$('adminHint').textContent='Сообщение опубликовано.';}catch(e){$('adminHint').textContent=e.message;}};
+$('areaSearch').oninput=renderAreas;$('applyAll').onclick=()=>setAll($('bulkStatus').value);
+document.querySelectorAll('[data-bulk-status]').forEach(b=>b.onclick=()=>setAll(b.dataset.bulkStatus));
+$('layerSelect').onchange=applyOptions;$('mapType').onchange=applyOptions;$('boundaryToggle').onchange=applyOptions;
+$('zoomIn').onclick=()=>{zoom=Math.min(1.55,zoom+.12);renderMap();};$('zoomOut').onclick=()=>{zoom=Math.max(.78,zoom-.12);renderMap();};$('zoomFit').onclick=()=>{zoom=1;renderMap();};
+function download(url,name){fetch(url,{headers:{Authorization:'Bearer '+token}}).then(r=>{if(!r.ok)throw new Error('Ошибка экспорта');return r.blob();}).then(blob=>{const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}).catch(e=>$('adminHint').textContent=e.message);}
+$('exportJson').onclick=()=>download('/api/export.json','sn-map.json');$('exportCsv').onclick=()=>download('/api/export.csv','sn-map.csv');
+applyClock();setInterval(applyClock,15000);
+api('/api/state').then(render).catch(e=>{$('connection').textContent='Нет соединения с сервером';$('mapCanvas').textContent='Не удалось получить данные карты: '+e.message;});
+</script>
 </body></html>
